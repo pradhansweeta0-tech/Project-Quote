@@ -1,100 +1,110 @@
-import { useState, useEffect } from 'react'
-import './App.css'
+import { useEffect, useState } from "react";
+import "./App.css";
 
-export default function App() {
+function App() {
 
-  const [quotes,  setQuotes]  = useState([])
-  const [search,  setSearch]  = useState('')
-  const [loading, setLoading] = useState(true)
-  const [error,   setError]   = useState(false)
+  // State Management
+  const [data, setData] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
+  // API Fetch Function
   useEffect(() => {
-    fetchQuotes()
-  }, [])
 
-  async function fetchQuotes() {
-    try {
-      setLoading(true)
-      setError(false)
-      const res = await fetch('https://dummyjson.com/quotes?limit=0')
-      const data = await res.json()
-      setQuotes(data.quotes)
-    } catch (err) {
-      setError(true)
-    } finally {
-      setLoading(false)
-    }
-  }
+    const fetchCharacters = async () => {
 
-  const filtered = quotes.filter(q =>
-    q.quote.toLowerCase().includes(search.toLowerCase()) ||
-    q.author.toLowerCase().includes(search.toLowerCase())
-  )
+      setIsLoading(true);
+      setError("");
+
+      try {
+
+        // Anime Character API
+        const response = await fetch(
+          `https://api.jikan.moe/v4/characters?q=${searchQuery}&limit=20`
+        );
+
+        // Error Handling
+        if (!response.ok) {
+          throw new Error("Failed to fetch data");
+        }
+
+        // Convert Response to JSON
+        const result = await response.json();
+
+        // Store API Data
+        setData(result.data);
+
+      } catch (err) {
+
+        // Show Error Message
+        setError(
+          "Unable to fetch anime characters."
+        );
+
+      } finally {
+
+        // Stop Loader
+        setIsLoading(false);
+      }
+    };
+
+    fetchCharacters();
+
+  }, [searchQuery]);
 
   return (
-    <div className="app">
+    <div className="container">
 
-      {/* Header */}
-      <div className="header">
-        <h1>"Quote Note"</h1>
-        <p> Quotes from your favourite authors</p>
-      </div>
+      <h1 className="logo">
+  アニ<span>Otaku Habu</span>
+</h1>
 
-      {/* Search */}
+      {/* Search Bar */}
       <input
-        className="search"
         type="text"
-        placeholder="Search by quote or author..."
-        value={search}
-        onChange={e => setSearch(e.target.value)}
+        placeholder="Search anime character..."
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        className="search"
       />
 
-      {/* Loading */}
-      {loading && (
-        <div className="center">
-          <div className="spinner"></div>
-          <p className="msg">Loading quotes...</p>
-        </div>
-      )}
+      {/* Character Count */}
+      <p className="count">
+        Total Characters: {data.length}
+      </p>
 
-      {/* Error */}
-      {error && (
-        <div className="center">
-          <p className="msg">Something went wrong.</p>
-          <button className="btn" onClick={fetchQuotes}>Try Again</button>
-        </div>
-      )}
+      {/* Loader */}
+      {isLoading && <div className="loader"></div>}
 
-      {/* No results */}
-      {!loading && !error && filtered.length === 0 && (
-        <div className="center">
-          <p className="msg">No results for "{search}"</p>
-          <button className="btn" onClick={() => setSearch('')}>Clear Search</button>
-        </div>
-      )}
-
-      {/* Count */}
-      {!loading && !error && filtered.length > 0 && (
-        <p className="count">{filtered.length} quotes found</p>
-      )}
+      {/* Error Message */}
+      {error && <p className="error">{error}</p>}
 
       {/* Cards */}
-      {!loading && !error && (
-        <div className="grid">
-          {filtered.map(q => (
-            <div key={q.id} className="card">
-              <p className="quote">"{q.quote}"</p>
-              <div className="author-row">
-                <div className="avatar">
-                  {q.author.charAt(0)}
-                </div>
-                <p className="author">{q.author}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      <div className="grid">
 
+        {data.map((item) => (
+
+          <div className="card" key={item.mal_id}>
+
+            <img
+              src={item.images.jpg.image_url}
+              alt={item.name}
+              onError={(e) => {
+                e.target.src =
+                  "https://via.placeholder.com/230x320?text=No+Image";
+              }}
+            />
+
+            <h3>{item.name}</h3>
+
+          </div>
+
+        ))}
+
+      </div>
     </div>
-  )
+  );
 }
+
+export default App;
